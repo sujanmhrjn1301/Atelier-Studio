@@ -1,0 +1,34 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+*.env
+venv/
+.venv/
+*.log
+.DS_Store
+alembic/versions/*.py
+!alembic/versions/.gitkeep
+# IDE/project files
+.idea/
+*.iml
+
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/
+
+# SQLite/DB files
+*.sqlite3
+*.db
+
+# Backup files
+*~
+*.bak
+
+# Alembic cache
+alembic/__pycache__/
+
+# System files
+Thumbs.db
+ehthumbs.db
