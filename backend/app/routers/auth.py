@@ -42,9 +42,9 @@ async def verify_email(request: Request, payload: VerifyEmailRequest, db: AsyncS
         key="access_token",
         value=tokens["access_token"],
         httponly=True,
-        secure=False, # Set to True in production
-        samesite="lax",
-        max_age=3600 * 24 * 7
+        secure=settings.APP_ENV == "production", 
+        samesite="strict",
+        max_age=3600 * 24
     )
     return response
 
@@ -66,9 +66,9 @@ async def login(request: Request, payload: LoginRequest, db: AsyncSession = Depe
         key="access_token",
         value=tokens["access_token"],
         httponly=True,
-        secure=False, # Set to True in production
-        samesite="lax",
-        max_age=3600 * 24 * 7 # 7 days
+        secure=settings.APP_ENV == "production", 
+        samesite="strict",
+        max_age=3600 * 24
     )
     return response
 
@@ -84,13 +84,15 @@ async def logout():
 from app.schemas.auth import ForgotPasswordRequest, ResetPasswordRequest
 
 @router.post("/forgot-password", response_model=MessageResponse)
-async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit("3/hour")
+async def forgot_password(request: Request, payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
     await auth_service.process_forgot_password(payload.email, db)
     return {"message": "If an account exists with that email, a reset link has been sent."}
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-async def reset_password(payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit("5/hour")
+async def reset_password(request: Request, payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
     await auth_service.process_password_reset(payload, db)
     return {"message": "Password has been reset successfully."}
 
@@ -178,8 +180,8 @@ async def google_callback(code: str, db: AsyncSession = Depends(get_db)):
         key="access_token",
         value=tokens["access_token"],
         httponly=True,
-        secure=False, # Set to True in production
-        samesite="lax",
-        max_age=3600 * 24 * 7
+        secure=settings.APP_ENV == "production", 
+        samesite="strict",
+        max_age=3600 * 24
     )
     return response

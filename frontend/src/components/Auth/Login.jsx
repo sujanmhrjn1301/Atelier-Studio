@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogIn, Mail, Lock } from 'lucide-react';
+import { LogIn, Mail, Lock, Loader2 } from 'lucide-react';
 
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const { login } = useAuth();
     const navigate = useNavigate();
@@ -13,6 +14,7 @@ const Login = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+        setIsLoading(true);
         try {
             await login(email, password);
             navigate('/');
@@ -23,6 +25,8 @@ const Login = () => {
             } else {
                 setError(detail);
             }
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -63,8 +67,12 @@ const Login = () => {
 
                 {error && <div style={{ color: 'var(--error)', marginBottom: '12px', fontSize: '0.85rem' }}>{error}</div>}
 
-                <button type="submit" className="btn-bytesize">
-                    Sign In
+                <button type="submit" className="btn-bytesize" disabled={isLoading}>
+                    {isLoading ? (
+                        <Loader2 className="animate-spin" style={{ margin: '0 auto' }} size={20} />
+                    ) : (
+                        "Sign In"
+                    )}
                 </button>
 
                 <p style={{ margin: '15px 0 10px 0', fontSize: '0.8rem', color: 'var(--text-dim)', cursor: 'pointer' }}>

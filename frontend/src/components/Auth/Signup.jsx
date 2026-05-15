@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 
 const Signup = () => {
     const [formData, setFormData] = useState({
@@ -14,6 +15,7 @@ const Signup = () => {
         location: ''
     });
     const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const { signup } = useAuth();
     const navigate = useNavigate();
 
@@ -28,11 +30,14 @@ const Signup = () => {
             return;
         }
         setError('');
+        setIsLoading(true);
         try {
             await signup(formData);
             navigate(`/verify-email?email=${encodeURIComponent(formData.email)}`);
         } catch (err) {
             setError(err.response?.data?.detail || "Signup failed");
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -88,8 +93,12 @@ const Signup = () => {
 
                 {error && <div style={{ color: 'var(--error)', marginBottom: '12px', fontSize: '0.85rem' }}>{error}</div>}
 
-                <button type="submit" className="btn-bytesize">
-                    Create Account
+                <button type="submit" className="btn-bytesize" disabled={isLoading}>
+                    {isLoading ? (
+                        <Loader2 className="animate-spin" style={{ margin: '0 auto' }} size={20} />
+                    ) : (
+                        "Create Account"
+                    )}
                 </button>
             </form>
 
