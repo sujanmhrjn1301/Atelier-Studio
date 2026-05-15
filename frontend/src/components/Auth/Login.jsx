@@ -17,7 +17,12 @@ const Login = () => {
             await login(email, password);
             navigate('/');
         } catch (err) {
-            setError(err.response?.data?.detail || "Login failed");
+            const detail = err.response?.data?.detail || "Login failed";
+            if (detail.includes("Email not verified")) {
+                navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+            } else {
+                setError(detail);
+            }
         }
     };
 

@@ -1,5 +1,5 @@
 import httpx
-from fastapi import APIRouter, Depends, Request, HTTPException, status
+from fastapi import APIRouter, Depends, Request, HTTPException, status, BackgroundTasks
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +8,10 @@ from slowapi.util import get_remote_address
 
 from app.config.database import get_db
 from app.config.settings import settings
-from app.schemas.auth import SignUpRequest, LoginRequest, RefreshRequest, TokenResponse, UserResponse, MessageResponse
+from app.schemas.auth import (
+    SignUpRequest, LoginRequest, RefreshRequest, TokenResponse, 
+    UserResponse, MessageResponse, VerifyEmailRequest, ResendOTPRequest
+)
 from app.services import auth_service
 from app.utils.dependencies import get_current_user
 from app.models.user import User
@@ -22,13 +25,18 @@ GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
 
 
 # ── Signup ────────────────────────────────────────────────────────────────────
-@router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/signup", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
+async def signup(request: Request, payload: SignUpRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    await auth_service.register_user(payload, background_tasks, db)
+    return {"message": "Registration successful. Please check your email for the verification code."}
+
+
+@router.post("/verify-email", response_model=TokenResponse)
 @limiter.limit("10/minute")
-async def signup(request: Request, payload: SignUpRequest, db: AsyncSession = Depends(get_db)):
-    user = await auth_service.register_user(payload, db)
-    tokens = auth_service._build_token_response(user)
+async def verify_email(request: Request, payload: VerifyEmailRequest, db: AsyncSession = Depends(get_db)):
+    tokens = await auth_service.verify_email(payload.email, payload.otp, db)
     
-    # For signup, we'll return JSON but set the cookie too
     response = JSONResponse(content=jsonable_encoder(tokens))
     response.set_cookie(
         key="access_token",
@@ -36,9 +44,16 @@ async def signup(request: Request, payload: SignUpRequest, db: AsyncSession = De
         httponly=True,
         secure=False, # Set to True in production
         samesite="lax",
-        max_age=3600 * 24 * 7 # 7 days
+        max_age=3600 * 24 * 7
     )
     return response
+
+
+@router.post("/resend-otp", response_model=MessageResponse)
+@limiter.limit("3/minute")
+async def resend_otp(request: Request, payload: ResendOTPRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+    await auth_service.resend_verification_otp(payload.email, background_tasks, db)
+    return {"message": "A new verification code has been sent to your email."}
 
 
 # ── Login ─────────────────────────────────────────────────────────────────────

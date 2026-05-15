@@ -30,14 +30,25 @@ export const AuthProvider = ({ children }) => {
 
     const signup = async (formData) => {
         const res = await axios.post(`${API_BASE}/signup`, formData);
-        setUser(res.data.user);
+        // We don't set user here because they need to verify first
         return res.data;
     };
 
     const login = async (email, password) => {
         const res = await axios.post(`${API_BASE}/login`, { email, password });
-        // The backend sets the HttpOnly cookie automatically
         setUser(res.data.user);
+        return res.data;
+    };
+
+    const verifyEmail = async (email, otp) => {
+        const res = await axios.post(`${API_BASE}/verify-email`, { email, otp });
+        // On success, backend returns tokens and user
+        setUser(res.data.user);
+        return res.data;
+    };
+
+    const resendOTP = async (email) => {
+        const res = await axios.post(`${API_BASE}/resend-otp`, { email });
         return res.data;
     };
 
@@ -52,7 +63,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, setUser, signup, login, logout, loading, fetchUser }}>
+        <AuthContext.Provider value={{ user, setUser, signup, login, logout, verifyEmail, resendOTP, loading, fetchUser }}>
             {children}
         </AuthContext.Provider>
     );

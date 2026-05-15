@@ -104,6 +104,7 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+
 class ResetPasswordRequest(BaseModel):
     token: str
     password: str
@@ -119,3 +120,20 @@ class ResetPasswordRequest(BaseModel):
         if self.password != self.confirm_password:
             raise ValueError("Passwords do not match.")
         return self
+
+
+# ── Email Verification Schemas ───────────────────────────────────────────────
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    otp: str
+
+    @field_validator("otp")
+    @classmethod
+    def otp_format(cls, v: str) -> str:
+        if not v.isdigit() or len(v) != 6:
+            raise ValueError("OTP must be 6 digits.")
+        return v
+
+
+class ResendOTPRequest(BaseModel):
+    email: EmailStr

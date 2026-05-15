@@ -30,7 +30,7 @@ const Signup = () => {
         setError('');
         try {
             await signup(formData);
-            navigate('/');
+            navigate(`/verify-email?email=${encodeURIComponent(formData.email)}`);
         } catch (err) {
             setError(err.response?.data?.detail || "Signup failed");
         }

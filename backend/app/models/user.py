@@ -45,5 +45,14 @@ class User(Base):
     reset_password_token: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     reset_password_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # Email Verification Fields (Production Grade)
+    verification_otp_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    verification_otp_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    verification_attempts: Mapped[int] = mapped_column(default=0, nullable=False, server_default="0")
+
+    # Brute Force Protection (Production Grade)
+    failed_login_attempts: Mapped[int] = mapped_column(default=0, nullable=False, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     def __repr__(self) -> str:
         return f"<User id={self.id} email={self.email}>"
